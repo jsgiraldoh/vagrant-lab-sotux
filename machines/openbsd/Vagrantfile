@@ -1,0 +1,59 @@
+# -*- mode: ruby -*-
+# vi: set ft=ruby :
+
+# ============================================================================
+#  Vagrantfile: OpenBSD 7.7 en VMware Workstation
+#  Autor: Johan Sebastian Giraldo Hurtado
+#  Descripción:
+#    - Crea una VM OpenBSD 7.7 lista para pruebas en entornos DevOps o académicos.
+#    - Activa el servicio SSH y configura conectividad básica.
+#    - Instala herramientas esenciales para administración y desarrollo.
+# ============================================================================
+
+Vagrant.configure("2") do |config|
+
+  # ---------------------------------------------------------------------------
+  # 📦 Box base y configuración general
+  # ---------------------------------------------------------------------------
+  config.vm.box = "generic/openbsd7"
+  config.vm.hostname = "openbsd-lab"
+
+  # Red NAT predeterminada (utiliza VMnet8 en VMware)
+  config.vm.network "public_network", bridge: "VMware Network Adapter VMnet8"
+
+  # Tiempo de espera extendido (OpenBSD puede tardar en inicializar SSH)
+  config.vm.boot_timeout = 900
+
+  # ---------------------------------------------------------------------------
+  # 💻 Configuración del proveedor (VMware Workstation / Fusion)
+  # ---------------------------------------------------------------------------
+  config.vm.provider "vmware_desktop" do |v|
+    v.gui = true
+    v.cpus = 2
+    v.memory = 2048
+  end
+
+  # ---------------------------------------------------------------------------
+  # ⚙️ PROVISION: Configuración del sistema y herramientas básicas
+  # ---------------------------------------------------------------------------
+  config.vm.provision "shell", inline: <<-SHELL
+    echo ">> Configurando red y SSH en OpenBSD..."
+    
+    # Habilitar e iniciar SSHD
+    rcctl enable sshd
+    rcctl start sshd
+
+    echo ">> Corrigiendo mirror de paquetes..."
+    echo "https://cdn.openbsd.org/pub/OpenBSD" > /etc/installurl
+
+    echo ">> Instalando utilidades esenciales..."
+    pkg_add -u
+    pkg_add sudo vim curl bash
+
+    echo ">> Creando entrada sudoers para vagrant..."
+    echo "vagrant ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
+
+    echo ">> Configuración completada."
+  SHELL
+
+end

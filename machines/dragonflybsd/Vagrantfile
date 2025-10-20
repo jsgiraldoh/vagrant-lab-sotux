@@ -1,0 +1,60 @@
+# -*- mode: ruby -*-
+# vi: set ft=ruby :
+
+# ============================================================================
+#  Vagrantfile: DragonFly BSD 6.4 en VMware Workstation
+#  Autor: Johan Sebastian Giraldo Hurtado
+#  Descripción:
+#    - Crea una VM DragonFly BSD 6.4 lista para prácticas DevOps y educación.
+#    - Activa SSH automáticamente y configura utilidades básicas.
+#    - Asegura red funcional bajo VMware NAT (VMnet8).
+# ============================================================================
+
+Vagrant.configure("2") do |config|
+
+  # ---------------------------------------------------------------------------
+  # 📦 Box base y configuración general
+  # ---------------------------------------------------------------------------
+  # Box oficial mantenida por "generic" (HashiCorp Verified Publisher)
+  config.vm.box = "generic/dragonflybsd6"
+  config.vm.hostname = "dragonfly-lab"
+
+  # Red NAT (VMware VMnet8 — salida a Internet)
+  config.vm.network "public_network", bridge: "VMware Network Adapter VMnet8"
+
+  # Tiempo de espera extendido para el arranque y activación de SSH
+  config.vm.boot_timeout = 900
+
+  # ---------------------------------------------------------------------------
+  # 💻 Configuración del proveedor VMware Workstation / Fusion
+  # ---------------------------------------------------------------------------
+  config.vm.provider "vmware_desktop" do |v|
+    v.gui = true
+    v.cpus = 2
+    v.memory = 2048
+  end
+
+  # ---------------------------------------------------------------------------
+  # ⚙️ PROVISION: Configuración del sistema y utilidades básicas
+  # ---------------------------------------------------------------------------
+  config.vm.provision "shell", inline: <<-SHELL
+    echo ">> Configurando red y SSH en DragonFly BSD..."
+
+    # Habilitar SSH (DragonFly BSD usa rc.conf estilo FreeBSD)
+    echo 'sshd_enable="YES"' >> /etc/rc.conf
+    service sshd restart
+
+    echo ">> Configurando repositorios de paquetes..."
+    # En algunos mirrors se requiere actualizar el índice antes de instalar
+    pkg update -f
+
+    echo ">> Instalando utilidades esenciales..."
+    pkg install -y sudo vim bash curl
+
+    echo ">> Configurando permisos sudo para el usuario vagrant..."
+    echo "vagrant ALL=(ALL) NOPASSWD: ALL" >> /usr/local/etc/sudoers.d/vagrant
+
+    echo ">> Configuración completada."
+  SHELL
+
+end

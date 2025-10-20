@@ -1,0 +1,73 @@
+# -*- mode: ruby -*-
+# vi: set ft=ruby :
+
+# ============================================================================
+#  Vagrantfile: FreeBSD 14.3 en VMware Workstation
+#  Autor: Johan Sebastian Giraldo Hurtado
+#  Descripción:
+#    - Crea una VM FreeBSD 14 lista para pruebas en entornos DevOps o educativos.
+#    - Asegura que el servicio SSH esté activo y estable antes de conectar.
+#    - Instala utilidades básicas (sudo, vim, bash, curl).
+# ============================================================================
+
+Vagrant.configure("2") do |config|
+
+  # ---------------------------------------------------------------------------
+  # 📦 Box base y configuración general
+  # ---------------------------------------------------------------------------
+  config.vm.box = "generic/freebsd14"
+  config.vm.hostname = "freebsd-lab"
+
+  # Red NAT (predeterminada, sin IP fija)
+  config.vm.network "public_network", bridge: "VMware Network Adapter VMnet8"
+  
+  # Red privada con IP fija dentro del rango NAT (VMnet8 → 192.168.155.0/24)
+  #config.vm.network "private_network", ip: "192.168.155.10"
+
+  # Tiempo de espera ampliado (FreeBSD inicia SSH lentamente)
+  config.vm.boot_timeout = 1200
+  
+  # ---------------------------------------------------------------------------
+  # 💻 Configuración del proveedor (VMware Workstation / Fusion)
+  # ---------------------------------------------------------------------------
+  config.vm.provider "vmware_desktop" do |v|
+    v.gui = true
+    v.cpus = 2
+    v.memory = 2048
+  end
+
+  # ---------------------------------------------------------------------------
+  # ⚙️ PROVISION: Instalación de herramientas y configuración del sistema
+  # ---------------------------------------------------------------------------
+  config.vm.provision "shell", inline: <<-SHELL
+    sysrc sshd_enable="YES"
+    service sshd restart
+  SHELL
+
+  # ---------------------------------------------------------------------------
+  # 🖥️ PROVISION: Instalación de entorno gráfico GNOME
+  # ---------------------------------------------------------------------------
+  config.vm.provision "shell", name: "gnome_desktop", inline: <<-SHELL
+    pkg update
+    pkg upgrade -y
+    pkg install -y gnome-desktop gdm xorg
+
+    # Habilitar servicios necesarios para entorno gráfico
+    sysrc dbus_enable="YES"
+    sysrc hald_enable="YES"
+    sysrc gdm_enable="YES"
+    sysrc gnome_enable="YES"
+
+    # Habilitar GDM al inicio del sistema
+    echo 'exec /usr/local/bin/gnome-session' > /home/vagrant/.xinitrc
+    chown vagrant:vagrant /home/vagrant/.xinitrc
+
+    # Reiniciar servicios
+    service dbus start
+    service hald start
+    service gdm start
+  SHELL
+
+end
+
+

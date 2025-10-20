@@ -1,0 +1,18 @@
+# Ignorar archivos temporales de Vagrant
+.vagrant/
+*.box
+
+# Logs y archivos de salida
+*.log
+
+# Archivos de sistema comunes
+.DS_Store
+Thumbs.db
+
+# Archivos temporales de editores
+*.swp
+*.swo
+*~
+
+# Scripts o configuraciones locales opcionales
+.env
